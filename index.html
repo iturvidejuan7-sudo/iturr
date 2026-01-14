@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Asistencia Bachillerato</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .attendance-btn.active-p { background-color: #10b981; color: white; }
+        .attendance-btn.active-r { background-color: #f59e0b; color: white; }
+        .attendance-btn.active-f { background-color: #ef4444; color: white; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <div id="app" class="max-w-6xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Control de Asistencia</h1>
+                <p class="text-gray-500">Nivel Bachillerato | Ciclo Escolar 2025-2026</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="showSection('asistencia')" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Pasar Lista</button>
+                <button onclick="showSection('resumen')" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">Resumen Mensual</button>
+                <button onclick="showSection('gestion')" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">Altas/Bajas</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Sección: Pasar Lista -->
+            <section id="sec-asistencia" class="block">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+                        <span id="current-date" class="font-semibold text-gray-700"></span>
+                        <button onclick="saveAttendance()" class="bg-green-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-green-700 transition">Guardar Registro del Día</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">No.</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre del Alumno</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Estado de Asistencia</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-list-attendance" class="divide-y divide-gray-200">
+                                <!-- Estudiantes generados dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección: Resumen Mensual -->
+            <section id="sec-resumen" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <p class="text-sm text-gray-500 font-medium">Promedio Asistencia</p>
+                        <h3 id="stat-avg" class="text-2xl font-bold text-green-600">0%</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <p class="text-sm text-gray-500 font-medium">Total de Alumnos</p>
+                        <h3 id="stat-total" class="text-2xl font-bold text-blue-600">0</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <p class="text-sm text-gray-500 font-medium">Días Registrados</p>
+                        <h3 id="stat-days" class="text-2xl font-bold text-purple-600">0</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 font-semibold">Reporte Detallado por Alumno</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Alumno</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Asistencias</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Retardos</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">Faltas</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">% Cumplimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-list" class="divide-y divide-gray-200">
+                                <!-- Resumen generado dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección: Gestión -->
+            <section id="sec-gestion" class="hidden">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
+                    <h2 class="text-xl font-bold mb-4">Agregar Nuevo Alumno</h2>
+                    <div class="flex gap-4">
+                        <input type="text" id="new-student-name" placeholder="Nombre completo del alumno" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <button onclick="addStudent()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">Dar de Alta</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 font-semibold text-red-600">Lista de Alumnos (Bajas)</div>
+                    <ul id="management-list" class="divide-y divide-gray-200">
+                        <!-- Lista de gestión -->
+                    </ul>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Feedback Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-xl opacity-0 transition-opacity pointer-events-none">
+        Operación realizada con éxito
+    </div>
+
+    <script>
+        // Inicialización de datos
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let history = JSON.parse(localStorage.getItem('attendanceHistory')) || {};
+        let currentDayState = {};
+
+        const initialNames = [
+            "Álvarez García, Sofía", "Bernal López, Diego", "Castillo Ruiz, Mateo", "Díaz Ortiz, Valentina", 
+            "Estrada Méndez, Sebastián", "Flores Vega, Isabella", "Gómez Lara, Santiago", "Hernández Cruz, Ximena", 
+            "Ibarra Torres, Alejandro", "Jiménez Silva, Camila", "Juárez Rojas, Leonardo", "León Paredes, Renata", 
+            "Martínez Salas, Gael", "Navarro Rivas, Victoria", "Ochoa Montes, Daniel", "Pérez Duarte, Natalia", 
+            "Quintero Luna, Samuel", "Reyes Cordero, Andrea", "Sánchez Villalobos, Matías", "Tapia Herrera, Paula", 
+            "Uribe Flores, Bruno", "Valdez Santos, Elena", "Vázquez Aguilar, Nicolás", "Zavala Moreno, Regina", 
+            "Mendoza Peña, Emiliano", "Cervantes Mora, Alexa", "Espinoza Guerrero, Joaquín", "Rangel Soto, Mónica", 
+            "Serrano Cabrera, Rodrigo", "Lozano Fuentes, Daniela"
+        ];
+
+        // Carga inicial de alumnos si está vacío
+        if (students.length === 0) {
+            students = initialNames.map((name, index) => ({ id: Date.now() + index, name: name }));
+            saveData();
+        }
+
+        // Mostrar fecha actual
+        document.getElementById('current-date').innerText = new Intl.DateTimeFormat('es-MX', { dateStyle: 'full' }).format(new Date());
+
+        function saveData() {
+            localStorage.setItem('students', JSON.stringify(students));
+            localStorage.setItem('attendanceHistory', JSON.stringify(history));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => toast.classList.replace('opacity-100', 'opacity-0'), 3000);
+        }
+
+        function showSection(sectionId) {
+            ['asistencia', 'resumen', 'gestion'].forEach(id => {
+                document.getElementById('sec-' + id).classList.add('hidden');
+            });
+            document.getElementById('sec-' + sectionId).classList.remove('hidden');
+            
+            if(sectionId === 'asistencia') renderAttendanceList();
+            if(sectionId === 'resumen') renderSummary();
+            if(sectionId === 'gestion') renderManagementList();
+        }
+
+        // --- LÓGICA DE ASISTENCIA ---
+
+        function renderAttendanceList() {
+            const container = document.getElementById('student-list-attendance');
+            container.innerHTML = '';
+            
+            // Ordenar por nombre
+            students.sort((a, b) => a.name.localeCompare(b.name));
+
+            students.forEach((student, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition";
+                
+                const currentState = currentDayState[student.id] || 'p'; // Default: Presente
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium">${index + 1}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-800">${student.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <div class="inline-flex rounded-md shadow-sm" role="group">
+                            <button onclick="setAttendance(${student.id}, 'p')" id="btn-${student.id}-p" class="attendance-btn ${currentState === 'p' ? 'active-p' : ''} px-4 py-1.5 text-xs font-bold border border-gray-200 rounded-l-lg hover:bg-gray-100">PRESENTE</button>
+                            <button onclick="setAttendance(${student.id}, 'r')" id="btn-${student.id}-r" class="attendance-btn ${currentState === 'r' ? 'active-r' : ''} px-4 py-1.5 text-xs font-bold border-t border-b border-gray-200 hover:bg-gray-100">RETARDO</button>
+                            <button onclick="setAttendance(${student.id}, 'f')" id="btn-${student.id}-f" class="attendance-btn ${currentState === 'f' ? 'active-f' : ''} px-4 py-1.5 text-xs font-bold border border-gray-200 rounded-r-lg hover:bg-gray-100">FALTA</button>
+                        </div>
+                    </td>
+                `;
+                container.appendChild(tr);
+            });
+        }
+
+        function setAttendance(studentId, status) {
+            currentDayState[studentId] = status;
+            
+            // UI Update
+            const rowButtons = document.querySelectorAll(`[id^="btn-${studentId}"]`);
+            rowButtons.forEach(btn => btn.classList.remove('active-p', 'active-r', 'active-f'));
+            document.getElementById(`btn-${studentId}-${status}`).classList.add(`active-${status}`);
+        }
+
+        function saveAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Aseguramos que todos tengan un estado (default 'p')
+            students.forEach(s => {
+                if (!currentDayState[s.id]) currentDayState[s.id] = 'p';
+            });
+
+            history[today] = { ...currentDayState };
+            saveData();
+            showToast("Asistencia del día guardada correctamente");
+        }
+
+        // --- LÓGICA DE RESUMEN ---
+
+        function renderSummary() {
+            const container = document.getElementById('summary-list');
+            container.innerHTML = '';
+            
+            let totalPresent = 0;
+            let totalPossible = 0;
+            const daysCount = Object.keys(history).length;
+
+            students.forEach(student => {
+                let p = 0, r = 0, f = 0;
+                
+                Object.values(history).forEach(day => {
+                    const status = day[student.id];
+                    if (status === 'p') p++;
+                    else if (status === 'r') r++;
+                    else if (status === 'f') f++;
+                });
+
+                const studentAttendanceCount = p + (r * 0.5); // El retardo cuenta como media asistencia usualmente
+                const percentage = daysCount > 0 ? ((studentAttendanceCount / daysCount) * 100).toFixed(1) : 0;
+                
+                totalPresent += parseFloat(percentage);
+                totalPossible += 100;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 text-sm font-medium text-gray-800">${student.name}</td>
+                    <td class="px-6 py-4 text-sm text-center text-green-600 font-bold">${p}</td>
+                    <td class="px-6 py-4 text-sm text-center text-amber-500 font-bold">${r}</td>
+                    <td class="px-6 py-4 text-sm text-center text-red-500 font-bold">${f}</td>
+                    <td class="px-6 py-4 text-sm text-center">
+                        <span class="px-2 py-1 rounded-full text-xs font-bold ${percentage >= 80 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                            ${percentage}%
+                        </span>
+                    </td>
+                `;
+                container.appendChild(tr);
+            });
+
+            // Update stats
+            document.getElementById('stat-avg').innerText = daysCount > 0 ? (totalPresent / students.length).toFixed(1) + "%" : "0%";
+            document.getElementById('stat-total').innerText = students.length;
+            document.getElementById('stat-days').innerText = daysCount;
+        }
+
+        // --- LÓGICA DE GESTIÓN ---
+
+        function renderManagementList() {
+            const container = document.getElementById('management-list');
+            container.innerHTML = '';
+            
+            students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center p-4 hover:bg-red-50 transition group";
+                li.innerHTML = `
+                    <span class="text-gray-800 font-medium">${student.name}</span>
+                    <button onclick="removeStudent(${student.id})" class="text-gray-400 hover:text-red-600 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function addStudent() {
+            const nameInput = document.getElementById('new-student-name');
+            const name = nameInput.value.trim();
+            
+            if (name.length < 5) {
+                showToast("Por favor ingresa un nombre válido");
+                return;
+            }
+
+            students.push({ id: Date.now(), name: name });
+            saveData();
+            nameInput.value = '';
+            renderManagementList();
+            showToast("Alumno agregado con éxito");
+        }
+
+        function removeStudent(id) {
+            if (confirm("¿Estás seguro de que deseas dar de baja a este alumno? Sus datos históricos se perderán.")) {
+                students = students.filter(s => s.id !== id);
+                saveData();
+                renderManagementList();
+                showToast("Alumno dado de baja");
+            }
+        }
+
+        // Initialize
+        renderAttendanceList();
+    </script>
+</body>
+</html>
